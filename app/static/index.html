@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic Travel Recommendations</title>
+  <style>
+    :root {
+      font-family: Inter, system-ui, sans-serif;
+      color: #18212f;
+      background: #f5f7fb;
+    }
+    body { margin: 0; }
+    .shell { max-width: 1060px; margin: 40px auto; padding: 0 20px; }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 35px rgba(0,0,0,.08);
+      margin-bottom: 20px;
+    }
+    h1 { margin-top: 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 14px;
+    }
+    label { font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px; }
+    input, select, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 9px;
+      border: 1px solid #ccd4e0;
+      font: inherit;
+    }
+    button {
+      background: #1f5eff;
+      color: white;
+      border: 0;
+      font-weight: 700;
+      cursor: pointer;
+      align-self: end;
+    }
+    button:hover { opacity: .92; }
+    .meta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    .pill {
+      background: #edf2ff;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .result {
+      border-top: 1px solid #e7eaf0;
+      padding: 16px 0;
+    }
+    .result h3 { margin: 0 0 5px; }
+    .score { font-weight: 700; }
+    .error { color: #b42318; white-space: pre-wrap; }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 500px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card">
+      <h1>Agentic Travel Recommendations</h1>
+      <p>Personalized recommendations with server-side partner rule enforcement.</p>
+
+      <form id="form" class="grid">
+        <div>
+          <label for="member">Member</label>
+          <select id="member">
+            <option value="member-1001">member-1001</option>
+            <option value="member-1002">member-1002</option>
+            <option value="member-1003">member-1003</option>
+          </select>
+        </div>
+        <div>
+          <label for="partner">Partner</label>
+          <select id="partner">
+            <option value="premium-bank">premium-bank</option>
+            <option value="family-club">family-club</option>
+            <option value="business-card">business-card</option>
+          </select>
+        </div>
+        <div>
+          <label for="destination">Destination</label>
+          <input id="destination" value="Portland" required />
+        </div>
+        <div>
+          <label for="limit">Requested limit</label>
+          <input id="limit" type="number" value="10" min="1" max="20" />
+        </div>
+        <button type="submit">Get recommendations</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Results</h2>
+      <div id="status">Submit the form to test the service.</div>
+      <div id="results"></div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("form");
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      statusEl.textContent = "Loading...";
+      resultsEl.innerHTML = "";
+
+      const payload = {
+        member_id: document.getElementById("member").value,
+        partner_id: document.getElementById("partner").value,
+        destination: document.getElementById("destination").value,
+        limit: Number(document.getElementById("limit").value),
+      };
+
+      try {
+        const response = await fetch("/api/recommendations", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload),
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(JSON.stringify(data, null, 2));
+
+        statusEl.innerHTML = `
+          <div class="meta">
+            <span class="pill">Requested: ${data.requested_limit}</span>
+            <span class="pill">Enforced: ${data.enforced_limit}</span>
+            <span class="pill">Excluded: ${data.excluded_categories.join(", ") || "none"}</span>
+          </div>
+        `;
+
+        resultsEl.innerHTML = data.recommendations.map(item => `
+          <article class="result">
+            <h3>${item.name}</h3>
+            <div>${item.category} · ${item.price_level} ·
+              <span class="score">score ${item.score}</span>
+            </div>
+            <p>${item.reason}</p>
+          </article>
+        `).join("");
+      } catch (error) {
+        statusEl.innerHTML = `<div class="error">${error.message}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>
